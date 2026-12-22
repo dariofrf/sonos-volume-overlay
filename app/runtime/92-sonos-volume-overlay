@@ -1,0 +1,4 @@
+#!/bin/sh
+BASE=$(dirname "$(readlink -f "$0")")
+[ -f "$BASE/control.sh" ] || exit 0
+/bin/sh "$BASE/control.sh" start

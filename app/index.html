@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sonos Volume Overlay</title><style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent;color:#e8eef5;font-family:Arial,sans-serif}
+#setup{display:none;position:absolute;inset:0;background:#101820;padding:60px 150px}
+body.setup #setup{display:block}.header{display:flex;align-items:center;margin-bottom:36px}.header img{width:100px;height:100px;margin-right:28px}h1{font-size:52px;margin:0 0 8px;letter-spacing:-1px}p{font-size:24px;color:#99acbd;margin:0;line-height:1.55}.layout{display:flex;gap:46px}.panel{flex:1;background:#192630;border:1px solid #354552;border-radius:26px;padding:35px;min-width:0}h2{font-size:29px;margin:0 0 28px}.field{display:flex;align-items:center;justify-content:space-between;margin:14px 0;font-size:25px;gap:16px}input,select,button{background:#263743;color:#fff;border:2px solid #415663;border-radius:12px;padding:15px 20px;font-size:25px;outline:none;font-family:inherit}input{width:310px}select{width:250px}button:focus,input:focus,select:focus{border-color:#76e3ca;box-shadow:0 0 0 3px #76e3ca55}button{cursor:pointer}button.primary{background:#76e3ca;color:#102624;border-color:#76e3ca;font-weight:bold}button:disabled{opacity:.5}.actions{display:flex;flex-wrap:wrap;gap:16px;margin-top:30px}.status{border-top:1px solid #415663;margin-top:32px;padding-top:22px;font-size:23px;line-height:1.5;overflow-wrap:break-word}.good{color:#76e3ca}.bad{color:#ffb1a6}#reading{font-size:62px;font-weight:bold;line-height:1.2;margin:20px 0}.note{margin-top:30px;font-size:20px}.label{font-size:20px;color:#9badbe}
+#overlay{
+ display:none;position:absolute;top:50%;right:2.6vw;width:11.2vh;height:37vh;
+ margin-top:-18.5vh;border-radius:6vh;color:white;pointer-events:none;
+ flex-direction:column;align-items:center;justify-content:space-between;
+ padding:3.1vh 0 2.85vh;opacity:0;transform:translateY(.7vh);
+ transition:opacity 150ms ease,transform 150ms ease;
+ background:radial-gradient(ellipse 75% 16% at 50% 101%,rgba(255,215,154,.25),transparent 90%),
+ radial-gradient(ellipse 85% 20% at 47% -5%,rgba(160,218,255,.32),transparent 95%),
+ linear-gradient(112deg,rgba(239,249,255,.18),transparent 35%,rgba(0,0,0,.1) 62%,rgba(225,243,255,.1)),
+ rgba(15,27,40,.64);
+ border:1px solid rgba(245,250,255,.45);
+ box-shadow:inset 0 2px 2px #cdefffeb,inset 0 -2px 2px #ffe2afba,inset 2px 0 5px #ffffff38,inset -2px 0 5px #b3dfff44,0 6px 21px #0004;
+}
+body.floating #overlay{display:flex}
+#overlay.left{right:auto;left:2.6vw}
+#overlay.show{transition-duration:55ms;opacity:1;transform:translateY(0)}
+#number{font-size:4.15vh;font-variant-numeric:tabular-nums;letter-spacing:-.12vh;line-height:1.05;text-shadow:0 1px 5px #0006}
+#track{position:relative;width:.96vh;height:20.8vh;border-radius:1vh;background:rgba(255,255,255,.32);overflow:hidden}
+#fill{position:absolute;inset:0;background:white;border-radius:1vh;transform:translateY(100%);transition:transform 60ms linear}
+#speaker{width:3.65vh;height:3.65vh}
+#cross,.quiet #waves,.low #outer{display:none}
+.quiet #cross{display:block}
+.muted #number{opacity:.68}
+</style></head>
+<body><main id="setup"><div class="header"><img src="largeIcon.png"><div><h1>Sonos Volume Overlay</h1><p>Liquid Glass · 2.0.0</p></div></div>
+<div class="layout"><section class="panel"><h2>Settings</h2>
+<div class="field"><label for="ip">Sonos IP address</label><input id="ip" placeholder="192.168.1.100" maxlength="15" inputmode="decimal" autocomplete="off"></div>
+<div class="field"><label for="duration">Display duration</label><button id="duration" value="2000">2 seconds</button></div>
+<div class="field"><label for="position">Position</label><button id="position" value="right">Centre right</button></div>
+<div class="field"><label for="hideNative">Hide LG volume icons</label><button id="hideNative" value="false">Off</button></div><div class="actions"><button id="enable" class="primary">Save &amp; enable</button><button id="start">Start once</button><button id="disable">Disable</button></div>
+<p class="note">Enable starts the service now and after reboot. Start once does not add a boot hook. Disable before uninstalling.</p></section>
+<section class="panel"><h2>Connection</h2><div class="label">Current Sonos volume</div><div id="reading">—</div><div id="status" class="status">Checking…</div><div class="actions"><button id="test">Test overlay</button><button id="refresh">Refresh</button></div><p class="note">After enabling, return to Apple TV. Change the Sonos volume to display the overlay.</p></section></div></main>
+<div id="overlay">
+ <span id="number">0</span>
+ <div id="track"><div id="fill"></div></div>
+ <svg id="speaker" viewBox="0 0 32 32" fill="white" aria-hidden="true">
+  <path d="M3 11h5l7-6q2-1 2 1v20q0 2-2 1l-7-6H3q-2 0-2-2v-6q0-2 2-2"/>
+  <g stroke="white" stroke-width="2.4" stroke-linecap="round" fill="none">
+   <g id="waves"><path d="M21 11q4 5 0 10"/><path id="outer" d="M25 6q9 10 0 20"/></g>
+   <path id="cross" d="M21 12l8 8m0-8-8 8"/>
+  </g>
+ </svg>
+</div>
+<script src="ui.js"></script></body></html>
