@@ -21,7 +21,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Playwright 1.51 does not support Ubuntu 26.04; keep the test OS stable.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
       tag: ${{ steps.version.outputs.tag }}
@@ -94,7 +95,7 @@ jobs:
 
   publish:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
