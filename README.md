@@ -108,3 +108,26 @@ Style changes are saved immediately in app storage and take priority over
 older service payloads. Press Save & enable to sync the file and restart
 the service after an update. If browser storage is unavailable this step
 is needed for persistence. Test with python tests/upgrade.py.
+
+## Automated releases
+The [GitHub Actions workflow](.github/workflows/release.yml) runs the Node and
+Chromium tests, builds the IPK, verifies its package metadata and publishes the
+IPK and `SHA256SUMS.txt` under [Releases](../../releases), with automatic release
+notes. Failed tests prevent publication. Existing IPK assets are not overwritten.
+
+To publish a new version, update the version in `app/appinfo.json`, run
+`npm version X.Y.Z --no-git-tag-version` (updates both npm manifests), commit
+and push the changes, then create and push the matching tag:
+
+```sh
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+Alternatively, in **Actions → Build and publish IPK → Run workflow**, select
+`main` and enter a matching version tag (e.g. `v2.1.1`). The workflow uses the
+existing tag's source if it exists, otherwise the selected commit. It creates
+missing tags when publishing. For a release that already exists, it adds any
+missing assets without replacing existing IPKs or changing the release notes.
+Verify a downloaded IPK against `SHA256SUMS.txt` using `sha256sum -c SHA256SUMS.txt`
+(or `shasum -a 256 -c SHA256SUMS.txt` on macOS).
