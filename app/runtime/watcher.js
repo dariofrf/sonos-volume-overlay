@@ -60,7 +60,7 @@ function accept(partial,c){
  failure=false;var key=state.volume+':'+state.mute;
  if(before!==null&&before!==key){
   activeUntil=Date.now()+3000;
-  var update={volume:state.volume,mute:state.mute,duration:c.duration,position:c.position,sequence:String(Date.now())+"-"+(++seq)};
+  var update={volume:state.volume,mute:state.mute,duration:c.duration,position:c.position,design:c.design||"liquid",sequence:String(Date.now())+"-"+(++seq)};
   queued=null;launchAttempts=0;lastUpdate=update.sequence;
   if(!channel.send(update,function(missed){
    if(!stopped&&missed.sequence===lastUpdate){misses++;queued=missed;flush();}

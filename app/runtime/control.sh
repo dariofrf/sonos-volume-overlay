@@ -35,7 +35,7 @@ stop() {
 }
 case "${1:-}" in
  save)
-  /usr/bin/node -e 'var fs=require("fs"),s=require(process.argv[1]),ip=process.argv[2],d=Number(process.argv[3]),pos=process.argv[4],hide=process.argv[5];if(!s.validIP(ip)||[1500,2000,3000,4000].indexOf(d)<0||["left","right"].indexOf(pos)<0)process.exit(2);if(["true","false"].indexOf(hide)<0)process.exit(2);var f=process.argv[6];fs.writeFileSync(f+".tmp",JSON.stringify({ip:ip,duration:d,position:pos,hideNative:hide==="true"}),{mode:384});fs.renameSync(f+".tmp",f);' "$BASE/sonos.js" "$2" "$3" "$4" "${5:-false}" "$DIR/config.json"
+  /usr/bin/node -e 'var fs=require("fs"),s=require(process.argv[1]),ip=process.argv[2],d=Number(process.argv[3]),pos=process.argv[4],hide=process.argv[5];if(!s.validIP(ip)||[1500,2000,3000,4000].indexOf(d)<0||["left","right"].indexOf(pos)<0)process.exit(2);if(["true","false"].indexOf(hide)<0)process.exit(2);var f=process.argv[6],design=process.argv[7];if(["liquid","minimal","mint","amber","classic"].indexOf(design)<0)process.exit(2);fs.writeFileSync(f+".tmp",JSON.stringify({ip:ip,duration:d,position:pos,design:design,hideNative:hide==="true"}),{mode:384});fs.renameSync(f+".tmp",f);' "$BASE/sonos.js" "$2" "$3" "$4" "${5:-false}" "$DIR/config.json" "${6:-liquid}"
   ;;
  enable)
   mkdir -p /var/lib/webosbrew/init.d

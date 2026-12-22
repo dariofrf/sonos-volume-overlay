@@ -26,16 +26,22 @@ body.floating #overlay{display:flex}
 #cross,.quiet #waves,.low #outer{display:none}
 .quiet #cross{display:block}
 .muted #number{opacity:.68}
-</style></head>
-<body><main id="setup"><div class="header"><img src="largeIcon.png"><div><h1>Sonos Volume Overlay</h1><p>Liquid Glass · 2.0.0</p></div></div>
+</style><link rel="stylesheet" href="styles.css"></head>
+<body><main id="setup"><div class="header"><img src="largeIcon.png"><div><h1>Sonos Volume Overlay</h1><p>webOS · 2.1.0</p></div></div>
 <div class="layout"><section class="panel"><h2>Settings</h2>
 <div class="field"><label for="ip">Sonos IP address</label><input id="ip" placeholder="192.168.1.100" maxlength="15" inputmode="decimal" autocomplete="off"></div>
+<div class="field"><label for="design">Overlay style</label><button id="design" value="liquid">Liquid Glass</button></div>
 <div class="field"><label for="duration">Display duration</label><button id="duration" value="2000">2 seconds</button></div>
 <div class="field"><label for="position">Position</label><button id="position" value="right">Centre right</button></div>
 <div class="field"><label for="hideNative">Hide LG volume icons</label><button id="hideNative" value="false">Off</button></div><div class="actions"><button id="enable" class="primary">Save &amp; enable</button><button id="start">Start once</button><button id="disable">Disable</button></div>
 <p class="note">Enable starts the service now and after reboot. Start once does not add a boot hook. Disable before uninstalling.</p></section>
-<section class="panel"><h2>Connection</h2><div class="label">Current Sonos volume</div><div id="reading">—</div><div id="status" class="status">Checking…</div><div class="actions"><button id="test">Test overlay</button><button id="refresh">Refresh</button></div><p class="note">After enabling, return to Apple TV. Change the Sonos volume to display the overlay.</p></section></div></main>
+<section class="panel"><h2>Preview</h2><div id="stage"></div><div id="reading">—</div><div id="status" class="status">Checking…</div><div class="actions"><button id="test">Test overlay</button><button id="refresh">Refresh</button></div><p class="note">After enabling, return to Apple TV. Change the Sonos volume to display the overlay.</p></section></div></main>
 <div id="overlay">
+ <span id="brand">SONOS</span>
+ <svg id="ring" viewBox="0 0 100 100" fill="none" stroke-width="4" aria-hidden="true">
+ <circle cx="50" cy="50" r="47" stroke="#ffffff36"/>
+ <circle id="arc" cx="50" cy="50" r="47" stroke="#ffae32" stroke-linecap="round" stroke-dasharray="295.3097" stroke-dashoffset="295.3097"/>
+ </svg>
  <span id="number">0</span>
  <div id="track"><div id="fill"></div></div>
  <svg id="speaker" viewBox="0 0 32 32" fill="white" aria-hidden="true">
