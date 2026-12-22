@@ -1,4 +1,4 @@
-# Sonos Volume Overlay 2.1.0 (experimental)
+# Sonos Volume Overlay 2.1.1 (experimental)
 
 A local, read-only Sonos volume indicator for rooted LG webOS televisions.
 Designed for the Rezcoo eARC audio bypass configuration. No CEC dependency,
@@ -102,3 +102,9 @@ to Liquid Glass. Liquid Glass and Vertical Mint sit at the centre of either side
 Minimal Glass, Circular Amber and Sonos Classic use the bottom corners.
 For the optional last argument of control.sh save use liquid, mint, minimal,
 amber or classic. Run python tests/styles.py for UI and persistence checks.
+
+## 2.1.1 selection fix
+Style changes are saved immediately in app storage and take priority over
+older service payloads. Press Save & enable to sync the file and restart
+the service after an update. If browser storage is unavailable this step
+is needed for persistence. Test with python tests/upgrade.py.

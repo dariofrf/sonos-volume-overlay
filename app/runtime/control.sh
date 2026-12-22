@@ -41,8 +41,9 @@ case "${1:-}" in
   mkdir -p /var/lib/webosbrew/init.d
   chmod 755 "$BASE/92-sonos-volume-overlay" 
   ln -sf "$BASE/92-sonos-volume-overlay" "$HOOK"
+  if running; then stop; fi
   start ;;
- start) start ;;
+ start) if running; then stop; fi; start ;;
  disable) rm -f "$HOOK"; stop ;;
  status)
   if running; then echo running; else echo stopped; fi
