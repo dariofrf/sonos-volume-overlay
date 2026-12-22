@@ -1,0 +1,142 @@
+name: Build and publish IPK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag (for example v2.1.1)'
+        required: true
+        default: 'v2.1.1'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release version
+        id: version
+        env:
+          TAG: ${{ inputs.version || github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected vX.Y.Z'; exit 1; }
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            git checkout --detach "refs/tags/$TAG"
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            echo 'Tag not found'; exit 1
+          fi
+          version=${TAG#v}
+          node -e 'const v=process.argv[1]; for(const f of ["./app/appinfo.json","./package.json","./package-lock.json"]){if(require(f).version!==v){throw Error(f+" version does not match "+v)}}' "$version"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Test overlay UI and simulated Sonos integration
+        run: |
+          python tests/ui.py
+          python tests/styles.py
+          python tests/upgrade.py
+          python tests/integration.py
+      - name: Build and verify IPK
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          npx --no-install ares-package app --no-minify -o dist
+          ipk="dist/org.synnc.sonosvolume_${TAG#v}_all.ipk"
+          test -s "$ipk"
+          ar t "$ipk"
+          test "$(ar p "$ipk" debian-binary)" = '2.0'
+          ar p "$ipk" control.tar.gz | tar -xzO control | grep -Fx "Version: ${TAG#v}"
+          ar p "$ipk" data.tar.gz | tar -tzf - > /tmp/ipk-contents.txt
+          grep -E '/org\.synnc\.sonosvolume/appinfo\.json$' /tmp/ipk-contents.txt
+          grep -E '/org\.synnc\.sonosvolume/runtime/watcher\.js$' /tmp/ipk-contents.txt
+          (cd dist && sha256sum -- *.ipk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonos-volume-overlay-${{ steps.version.outputs.tag }}
+          path: |
+            dist/*.ipk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sonos-volume-overlay-${{ needs.build.outputs.tag }}
+          path: dist
+      - name: Publish release and attach IPK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          ipk="org.synnc.sonosvolume_${TAG#v}_all.ipk"
+          # Never publish a build against a tag that points at another commit.
+          refs=$(git ls-remote "https://github.com/$GH_REPO.git" "refs/tags/$TAG" "refs/tags/$TAG^{}")
+          if [[ -n "$refs" ]]; then
+            actual=$(printf '%s\n' "$refs" | awk '/\^\{\}$/ {peeled=$1} !/\^\{\}$/ {tag=$1} END {print (peeled ? peeled : tag)}')
+            [[ "$actual" == "$COMMIT" ]] || { echo 'Tag changed since build'; exit 1; }
+          fi
+          if gh release view "$TAG" --json assets > /tmp/release.json 2>/dev/null; then
+            # Protect existing published files. Do not silently overwrite them.
+            if jq -e --arg name "$ipk" '.assets | any(.name == $name)' /tmp/release.json >/dev/null; then
+              if ! jq -e '.assets | any(.name == "SHA256SUMS.txt")' /tmp/release.json >/dev/null; then
+                mkdir -p /tmp/existing-ipk
+                gh release download "$TAG" --pattern "$ipk" --dir /tmp/existing-ipk
+                (cd /tmp/existing-ipk && sha256sum "$ipk" > SHA256SUMS.txt)
+                gh release upload "$TAG" /tmp/existing-ipk/SHA256SUMS.txt
+              fi
+              echo 'Existing IPK preserved.'
+            elif jq -e '.assets | any(.name == "SHA256SUMS.txt")' /tmp/release.json >/dev/null; then
+              echo 'Existing checksum has no matching IPK; review release manually.'; exit 1
+            else
+              gh release upload "$TAG" "dist/$ipk" dist/SHA256SUMS.txt
+            fi
+          else
+            gh release create "$TAG" "dist/$ipk" dist/SHA256SUMS.txt \
+              --target "$COMMIT" --title "Sonos Volume Overlay $TAG" --generate-notes
+          fi
+          echo "Release: https://github.com/$GH_REPO/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
